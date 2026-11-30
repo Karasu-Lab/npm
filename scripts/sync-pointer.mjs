@@ -1,27 +1,27 @@
 #!/usr/bin/env node
-import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 
 class SyncError extends Error {}
 
 class SyncEvents {
-  pointerUpdate = "pointer-update";
-  linkPackage = "link-package";
-  unlinkPackage = "unlink-package";
+  pointerUpdate = 'pointer-update';
+  linkPackage = 'link-package';
+  unlinkPackage = 'unlink-package';
 }
 
 class SyncStatuses {
-  pushed = "pushed";
-  noop = "noop";
-  failed = "failed";
+  pushed = 'pushed';
+  noop = 'noop';
+  failed = 'failed';
 }
 
 class SyncFailureReasons {
-  invalidPayload = "invalid_payload";
-  unsupportedEvent = "unsupported_event";
-  submoduleNotFound = "submodule_not_found";
-  pushFailed = "push_failed";
-  unexpectedError = "unexpected_error";
+  invalidPayload = 'invalid_payload';
+  unsupportedEvent = 'unsupported_event';
+  submoduleNotFound = 'submodule_not_found';
+  pushFailed = 'push_failed';
+  unexpectedError = 'unexpected_error';
 }
 
 class Identifiers {
@@ -31,44 +31,38 @@ class Identifiers {
   submodulePathPattern = /^packages[/][A-Za-z0-9._-]+$/;
   branchNamePattern = /^[A-Za-z0-9._/-]+$/;
   maxBranchNameLength = 200;
-  dotSegments = [".", ".."];
+  dotSegments = ['.', '..'];
 
   isSha(value) {
-    return typeof value === "string" && this.shaPattern.test(value);
+    return typeof value === 'string' && this.shaPattern.test(value);
   }
 
   isId(value) {
-    return typeof value === "string" && this.idPattern.test(value);
+    return typeof value === 'string' && this.idPattern.test(value);
   }
 
   isRepositoryFullName(value) {
     return (
-      typeof value === "string" &&
-      this.repositoryFullNamePattern.test(value) &&
-      value.split("/").every((part) => !this.dotSegments.includes(part))
+      typeof value === 'string' && this.repositoryFullNamePattern.test(value) && value.split('/').every((part) => !this.dotSegments.includes(part))
     );
   }
 
   isSubmodulePath(value) {
-    return (
-      typeof value === "string" &&
-      this.submodulePathPattern.test(value) &&
-      !this.dotSegments.includes(value.split("/")[1])
-    );
+    return typeof value === 'string' && this.submodulePathPattern.test(value) && !this.dotSegments.includes(value.split('/')[1]);
   }
 
   isBranchName(value) {
     return (
-      typeof value === "string" &&
+      typeof value === 'string' &&
       value.length > 0 &&
       value.length <= this.maxBranchNameLength &&
       this.branchNamePattern.test(value) &&
-      !value.includes("..") &&
-      !value.includes("//") &&
-      !value.startsWith("-") &&
-      !value.startsWith("/") &&
-      !value.endsWith("/") &&
-      !value.endsWith(".lock")
+      !value.includes('..') &&
+      !value.includes('//') &&
+      !value.startsWith('-') &&
+      !value.startsWith('/') &&
+      !value.endsWith('/') &&
+      !value.endsWith('.lock')
     );
   }
 }
@@ -78,14 +72,14 @@ class SyncRunner {
   statuses = new SyncStatuses();
   reasons = new SyncFailureReasons();
   identifiers = new Identifiers();
-  gitlinkMode = "160000";
-  packagesDirectory = "packages/";
-  gitmodulesFile = ".gitmodules";
-  remoteName = "origin";
-  committerName = "github-actions[bot]";
-  committerEmail = "41898282+github-actions[bot]@users.noreply.github.com";
-  repositoryUrlPrefix = "https://github.com/";
-  repositoryUrlSuffix = ".git";
+  gitlinkMode = '160000';
+  packagesDirectory = 'packages/';
+  gitmodulesFile = '.gitmodules';
+  remoteName = 'origin';
+  committerName = 'github-actions[bot]';
+  committerEmail = '41898282+github-actions[bot]@users.noreply.github.com';
+  repositoryUrlPrefix = 'https://github.com/';
+  repositoryUrlSuffix = '.git';
   missingSectionExitCode = 128;
 
   constructor(env) {
@@ -101,19 +95,19 @@ class SyncRunner {
   }
 
   git(args) {
-    return execFileSync("git", args, { encoding: "utf8" }).trim();
+    return execFileSync('git', args, { encoding: 'utf8' }).trim();
   }
 
   gitlinkOid(path) {
-    const pattern = new RegExp("^" + this.gitlinkMode + " commit ([0-9a-f]{40})\t");
-    const match = pattern.exec(this.git(["ls-tree", "HEAD", "--", path]));
+    const pattern = new RegExp('^' + this.gitlinkMode + ' commit ([0-9a-f]{40})\t');
+    const match = pattern.exec(this.git(['ls-tree', 'HEAD', '--', path]));
     return match ? match[1] : null;
   }
 
   remoteBranchExists(branch) {
     try {
-      execFileSync("git", ["ls-remote", "--exit-code", "--heads", this.remoteName, "refs/heads/" + branch], {
-        stdio: "ignore",
+      execFileSync('git', ['ls-remote', '--exit-code', '--heads', this.remoteName, 'refs/heads/' + branch], {
+        stdio: 'ignore',
       });
       return true;
     } catch {
@@ -122,29 +116,29 @@ class SyncRunner {
   }
 
   commitAndPush(branch, message) {
-    this.git(["config", "user.name", this.committerName]);
-    this.git(["config", "user.email", this.committerEmail]);
-    this.git(["switch", "-c", branch]);
-    this.git(["commit", "-m", message]);
+    this.git(['config', 'user.name', this.committerName]);
+    this.git(['config', 'user.email', this.committerEmail]);
+    this.git(['switch', '-c', branch]);
+    this.git(['commit', '-m', message]);
     try {
-      this.git(["push", this.remoteName, branch]);
+      this.git(['push', this.remoteName, branch]);
     } catch {
       throw new SyncError(this.reasons.pushFailed);
     }
   }
 
   runSuffix() {
-    return String(this.env.GITHUB_RUN_ID || "0").replace(/[^0-9]/g, "");
+    return String(this.env.GITHUB_RUN_ID || '0').replace(/[^0-9]/g, '');
   }
 
   parsePayload() {
     let payload;
     try {
-      payload = JSON.parse(this.env.PAYLOAD_JSON || "");
+      payload = JSON.parse(this.env.PAYLOAD_JSON || '');
     } catch {
       throw new SyncError(this.reasons.invalidPayload);
     }
-    if (payload === null || typeof payload !== "object" || Array.isArray(payload)) {
+    if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) {
       throw new SyncError(this.reasons.invalidPayload);
     }
     return payload;
@@ -162,10 +156,10 @@ class SyncRunner {
     if (current === null) throw new SyncError(this.reasons.submoduleNotFound);
     if (current === payload.sha) return { ...result, status: this.statuses.noop };
     const name = payload.path.slice(this.packagesDirectory.length);
-    const branch = "chore/bump-" + name + "-" + payload.sha.slice(0, 7);
+    const branch = 'chore/bump-' + name + '-' + payload.sha.slice(0, 7);
     if (!this.remoteBranchExists(branch)) {
-      this.git(["update-index", "--cacheinfo", this.gitlinkMode + "," + payload.sha + "," + payload.path]);
-      this.commitAndPush(branch, "chore: bump " + name + " to " + payload.sha.slice(0, 7));
+      this.git(['update-index', '--cacheinfo', this.gitlinkMode + ',' + payload.sha + ',' + payload.path]);
+      this.commitAndPush(branch, 'chore: bump ' + name + ' to ' + payload.sha.slice(0, 7));
     }
     return { ...result, status: this.statuses.pushed, branch };
   }
@@ -176,25 +170,25 @@ class SyncRunner {
       this.identifiers.isBranchName(payload.defaultBranch) &&
       this.identifiers.isSha(payload.sha);
     if (!valid) throw new SyncError(this.reasons.invalidPayload);
-    const name = payload.repositoryFullName.split("/")[1];
+    const name = payload.repositoryFullName.split('/')[1];
     const path = this.packagesDirectory + name;
     if (!this.identifiers.isSubmodulePath(path)) throw new SyncError(this.reasons.invalidPayload);
     const result = { repositoryFullName: payload.repositoryFullName, path, sha: payload.sha };
     if (this.gitlinkOid(path) !== null) return { ...result, status: this.statuses.noop };
-    const branch = "feat/add-" + name + "-package-" + this.runSuffix();
-    const section = "submodule." + path;
-    this.git(["update-index", "--add", "--cacheinfo", this.gitlinkMode + "," + payload.sha + "," + path]);
-    this.git(["config", "-f", this.gitmodulesFile, section + ".path", path]);
+    const branch = 'feat/add-' + name + '-package-' + this.runSuffix();
+    const section = 'submodule.' + path;
+    this.git(['update-index', '--add', '--cacheinfo', this.gitlinkMode + ',' + payload.sha + ',' + path]);
+    this.git(['config', '-f', this.gitmodulesFile, section + '.path', path]);
     this.git([
-      "config",
-      "-f",
+      'config',
+      '-f',
       this.gitmodulesFile,
-      section + ".url",
+      section + '.url',
       this.repositoryUrlPrefix + payload.repositoryFullName + this.repositoryUrlSuffix,
     ]);
-    this.git(["config", "-f", this.gitmodulesFile, section + ".branch", payload.defaultBranch]);
-    this.git(["add", this.gitmodulesFile]);
-    this.commitAndPush(branch, "feat: add " + payload.repositoryFullName + " as a package");
+    this.git(['config', '-f', this.gitmodulesFile, section + '.branch', payload.defaultBranch]);
+    this.git(['add', this.gitmodulesFile]);
+    this.commitAndPush(branch, 'feat: add ' + payload.repositoryFullName + ' as a package');
     return { ...result, status: this.statuses.pushed, branch };
   }
 
@@ -203,35 +197,34 @@ class SyncRunner {
     const result = { path: payload.path };
     if (this.gitlinkOid(payload.path) === null) return { ...result, status: this.statuses.noop };
     const name = payload.path.slice(this.packagesDirectory.length);
-    const branch = "feat/remove-" + name + "-package-" + this.runSuffix();
-    this.git(["rm", "--cached", "-f", "--", payload.path]);
+    const branch = 'feat/remove-' + name + '-package-' + this.runSuffix();
+    this.git(['rm', '--cached', '-f', '--', payload.path]);
     this.removeGitmodulesSection(payload.path);
-    if (existsSync(this.gitmodulesFile)) this.git(["add", this.gitmodulesFile]);
-    this.commitAndPush(branch, "feat: remove " + name + " as a package");
+    if (existsSync(this.gitmodulesFile)) this.git(['add', this.gitmodulesFile]);
+    this.commitAndPush(branch, 'feat: remove ' + name + ' as a package');
     return { ...result, status: this.statuses.pushed, branch };
   }
 
   removeGitmodulesSection(path) {
     try {
-      this.git(["config", "-f", this.gitmodulesFile, "--remove-section", "submodule." + path]);
+      this.git(['config', '-f', this.gitmodulesFile, '--remove-section', 'submodule.' + path]);
     } catch (error) {
       if (error.status !== this.missingSectionExitCode) throw error;
     }
   }
 
   async notify(body) {
-    const tokenResponse = await fetch(
-      this.env.ACTIONS_ID_TOKEN_REQUEST_URL + "&audience=" + encodeURIComponent(this.env.OIDC_AUDIENCE),
-      { headers: { authorization: "Bearer " + this.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN } }
-    );
-    if (!tokenResponse.ok) throw new Error("requesting the OIDC token failed (" + tokenResponse.status + ")");
+    const tokenResponse = await fetch(this.env.ACTIONS_ID_TOKEN_REQUEST_URL + '&audience=' + encodeURIComponent(this.env.OIDC_AUDIENCE), {
+      headers: { authorization: 'Bearer ' + this.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN },
+    });
+    if (!tokenResponse.ok) throw new Error('requesting the OIDC token failed (' + tokenResponse.status + ')');
     const { value } = await tokenResponse.json();
     const response = await fetch(this.env.NOTIFY_URL, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ ...body, oidcToken: value }),
     });
-    if (!response.ok) throw new Error("notifying the result failed (" + response.status + ")");
+    if (!response.ok) throw new Error('notifying the result failed (' + response.status + ')');
   }
 
   failureResult(reason, payload) {
@@ -253,7 +246,7 @@ class SyncRunner {
       result = handle(payload);
     } catch (error) {
       const reason = error instanceof SyncError ? error.message : this.reasons.unexpectedError;
-      console.error("sync failed: " + reason);
+      console.error('sync failed: ' + reason);
       result = this.failureResult(reason, payload);
     }
     await this.notify({ event, ...result });
